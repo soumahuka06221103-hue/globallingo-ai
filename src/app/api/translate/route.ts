@@ -129,6 +129,11 @@ async function translateWithMyMemory(
     responseStatus?: number;
     quotaFinished?: boolean;
     responseData?: { translatedText?: string };
+    matches?: Array<{
+      id?: string | number;
+      translation?: string;
+      "created-by"?: string;
+    }>;
   };
 
   if (data.quotaFinished || data.responseStatus === 429) {
@@ -142,7 +147,18 @@ async function translateWithMyMemory(
     );
   }
 
-  const translatedText = data.responseData?.translatedText;
+  // Prefer MyMemory's machine translation ("MT!") over crowdsourced memory entries
+  // to avoid polluted placeholder translations (e.g. WordPress test strings).
+  const mtMatch = Array.isArray(data.matches)
+    ? data.matches.find(
+        (m) =>
+          typeof m?.translation === "string" &&
+          m.translation.trim().length > 0 &&
+          (m["created-by"] === "MT!" || String(m.id ?? "") === "0"),
+      )
+    : undefined;
+
+  const translatedText = mtMatch?.translation ?? data.responseData?.translatedText;
   if (typeof translatedText !== "string" || !translatedText.trim()) {
     return NextResponse.json(
       { ok: false, code: "UPSTREAM_ERROR", message: "Unexpected response from translator." },
