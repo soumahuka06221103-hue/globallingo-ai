@@ -14,123 +14,149 @@ import {
 } from "@/lib/translate/browser-translator";
 
 const MAX_LENGTH = 500;
+const SPEED_OPTIONS = [0.75, 1.0, 1.25] as const;
 const subscribeNoop = () => () => {};
-type TranslatorEngine = "browser" | "deepl";
+type TranslatorEngine = "mymemory" | "deepl" | "browser";
 
 const COPY = {
   ja: {
-    badgeReady: "DeepL サーバー連携 有効",
+    badgeDeepl: "DeepL サーバー連携 有効",
+    badgeMymemory: "無料翻訳API 利用可（APIキー不要）",
     badgeBrowserReady: "ブラウザ内蔵翻訳 利用可（完全無料・外部送信なし）",
-    badgeBrowserDownload: "ブラウザ内蔵翻訳（初回モデル取得が必要）",
-    badgeUnconfigured: "翻訳エンジン未接続（無料設定ガイドあり）",
     badgeChecking: "接続確認中…",
-    engineBrowser: "ブラウザ内蔵（無料・ローカル）",
-    engineDeepl: "DeepL（サーバー経由・高精度）",
+    engineMymemory: "無料翻訳（キー不要）",
+    engineDeepl: "DeepL（高精度）",
+    engineBrowser: "ブラウザ内蔵（ローカル）",
     downloadingModel: "翻訳モデルを端末に取得中…",
     cancelBtn: "キャンセル",
     browserTimeoutError:
-      "ブラウザ内蔵翻訳が応答しませんでした（タイムアウト）。アプリ内蔵ブラウザや初回モデル未取得の環境では動作しないことがあります。通常の Google Chrome で開くか、.env.local に無料の DEEPL_API_KEY を設定してご利用ください。",
+      "ブラウザ内蔵翻訳が応答しませんでした。「無料翻訳（キー不要）」に切り替えてお試しください。",
     browserLocalNote: "入力文は外部サーバーへ送信されず、お使いのブラウザ内で翻訳されます。",
-    browserUnavailablePair:
-      "この言語ペアは現在のブラウザ内蔵翻訳で利用できません。DeepL連携または対応版 Chrome をお試しください。",
     title: "テキスト翻訳＋音声読み上げ",
     subtitle:
-      "ブラウザ内蔵翻訳（APIキー不要・ローカル処理）とサーバー側 DeepL API Free の両方に対応した構成です。",
+      "APIキー不要ですぐ使える無料翻訳（MyMemory）・ブラウザ内蔵翻訳・DeepL API Free に対応し、原文と訳文を速度変更つきで読み上げできます。",
     sourceLabel: "入力言語",
     targetLabel: "翻訳先言語",
     swapLabel: "言語を入れ替え",
     placeholder: "翻訳したい文章を入力してください（最大500文字）",
-    consentLabel: "入力した文章をサーバー経由で DeepL API へ送信することに同意する",
+    consentMymemory:
+      "入力した文章をサーバー経由で無料の公開翻訳API（MyMemory）へ送信することに同意する（個人情報・機密情報は入力不可）",
+    consentDeepl:
+      "入力した文章をサーバー経由で DeepL API へ送信することに同意する",
+    speedLabel: "再生速度",
+    speakSourceBtn: "原文を読み上げ",
     translateBtn: "翻訳する",
     translating: "翻訳中…",
     resultLabel: "翻訳結果",
     speakBtn: "訳文を読み上げ",
     stopBtn: "停止",
-    unconfiguredTitle: "利用可能な翻訳エンジンが見つかりません",
-    unconfiguredBody:
-      "① 対応版 Chrome（内蔵 Translator API 有効環境）なら APIキー不要・外部送信なしで使えます。② Safari 等や高精度翻訳を使う場合は、.env.local に無料の DEEPL_API_KEY（月50万文字まで無料）を設定して再起動してください。",
+    copyBtn: "コピー",
+    copiedBtn: "コピー済み",
     sameLangError: "入力言語と翻訳先言語は別の言語を選んでください。",
     consentError: "外部APIへ送信する前に同意チェックを入れてください。",
     emptyError: "翻訳する文章を入力してください。",
     genericError: "翻訳に失敗しました。時間をおいて再度お試しください。",
-    quotaError: "DeepL の月間無料枠の上限に達しました。",
+    quotaErrorMymemory:
+      "無料翻訳の本日の利用上限に達しました。時間をおくか .env.local に無料の DEEPL_API_KEY を設定してください。",
+    quotaErrorDeepl: "DeepL の月間無料枠の上限に達しました。",
     speechError: "音声を再生できませんでした。",
+    providerLabel: {
+      mymemory: "MyMemory（無料公開API）",
+      deepl: "DeepL API",
+      browser: "ブラウザ内蔵（ローカル）",
+    },
   },
   en: {
-    badgeReady: "DeepL server adapter active",
+    badgeDeepl: "DeepL server adapter active",
+    badgeMymemory: "Free translation API ready (No API key needed)",
     badgeBrowserReady: "Browser-local translator available (Free · No upload)",
-    badgeBrowserDownload: "Browser-local translator (model download required)",
-    badgeUnconfigured: "No translation engine available yet",
     badgeChecking: "Checking status…",
-    engineBrowser: "Browser-local (Free · Offline)",
-    engineDeepl: "DeepL (Server · High accuracy)",
+    engineMymemory: "Free API (No key)",
+    engineDeepl: "DeepL (High accuracy)",
+    engineBrowser: "Browser-local",
     downloadingModel: "Downloading local translation model…",
     cancelBtn: "Cancel",
     browserTimeoutError:
-      "Browser translation timed out. Embedded browsers or environments without the language pack may stall. Try opening in standard Google Chrome or setting a free DEEPL_API_KEY in .env.local.",
+      "Browser translation timed out. Please switch to 'Free API (No key)' to translate right away.",
     browserLocalNote: "Text stays in your browser and is never uploaded to external servers.",
-    browserUnavailablePair:
-      "This language pair is unavailable in your browser translator. Try DeepL or a supported Chrome version.",
     title: "Text Translation + Speech",
     subtitle:
-      "Supports both key-free browser-local translation and server-side DeepL API Free.",
+      "Works right away with free MyMemory translation (no key required), optional browser-local translation, or DeepL API Free—with adjustable speech speed for source and result.",
     sourceLabel: "Source language",
     targetLabel: "Target language",
     swapLabel: "Swap languages",
     placeholder: "Type text to translate (up to 500 characters)",
-    consentLabel: "I agree to send this text via the server to the DeepL API",
+    consentMymemory:
+      "I agree to send this text via the server to the public MyMemory API (do not enter private or sensitive data)",
+    consentDeepl: "I agree to send this text via the server to the DeepL API",
+    speedLabel: "Speed",
+    speakSourceBtn: "Speak source",
     translateBtn: "Translate",
     translating: "Translating…",
     resultLabel: "Translation",
     speakBtn: "Speak result",
     stopBtn: "Stop",
-    unconfiguredTitle: "No translation engine is active yet",
-    unconfiguredBody:
-      "Use a Chrome version with the Built-in Translator API for free local translation, or add a free DEEPL_API_KEY (500k chars/month) to .env.local and restart.",
+    copyBtn: "Copy",
+    copiedBtn: "Copied",
     sameLangError: "Please choose different source and target languages.",
     consentError: "Please confirm consent before sending text externally.",
     emptyError: "Please enter text to translate.",
     genericError: "Translation failed. Please try again later.",
-    quotaError: "DeepL monthly free quota exceeded.",
-    speechError: "Could not play audio for the translated text.",
+    quotaErrorMymemory:
+      "Free daily translation quota reached. Try later or add a free DEEPL_API_KEY in .env.local.",
+    quotaErrorDeepl: "DeepL monthly free quota exceeded.",
+    speechError: "Could not play audio.",
+    providerLabel: {
+      mymemory: "MyMemory (Free public API)",
+      deepl: "DeepL API",
+      browser: "Browser-local",
+    },
   },
   ar: {
-    badgeReady: "ربط DeepL عبر الخادم مفعّل",
+    badgeDeepl: "ربط DeepL عبر الخادم مفعّل",
+    badgeMymemory: "واجهة الترجمة المجانية جاهزة (بلا مفتاح API)",
     badgeBrowserReady: "الترجمة المدمجة بالمتصفح متاحة (مجانية · بلا رفع)",
-    badgeBrowserDownload: "مترجم المتصفح (يتطلب تنزيل النموذج أولاً)",
-    badgeUnconfigured: "لا يوجد محرك ترجمة متاح حالياً",
     badgeChecking: "جارٍ التحقق…",
-    engineBrowser: "مدمجة بالمتصفح (مجانية · محلية)",
-    engineDeepl: "DeepL (عبر الخادم · دقة عالية)",
+    engineMymemory: "مجانية (بلا مفتاح)",
+    engineDeepl: "DeepL (دقة عالية)",
+    engineBrowser: "مدمجة بالمتصفح",
     downloadingModel: "جارٍ تنزيل نموذج الترجمة المحلي…",
     cancelBtn: "إلغاء",
     browserTimeoutError:
-      "انتهت مهلة مترجم المتصفح دون استجابة. قد لا يعمل في المتصفحات المدمجة أو عند غياب حزمة اللغة. افتح الصفحة في Google Chrome أو أضف DEEPL_API_KEY المجاني إلى .env.local.",
+      "انتهت مهلة مترجم المتصفح. بدّل إلى «مجانية (بلا مفتاح)» للترجمة الفورية.",
     browserLocalNote: "يبقى النص داخل متصفحك ولا يُرسل إلى أي خادم خارجي.",
-    browserUnavailablePair:
-      "زوج اللغات هذا غير متاح في مترجم المتصفح حالياً. جرّب DeepL أو إصدار Chrome مدعوم.",
     title: "ترجمة النص مع النطق الصوتي",
     subtitle:
-      "يدعم الترجمة المحلية المجانية بالمتصفح وخدمة DeepL API Free عبر الخادم.",
+      "يعمل فوراً عبر MyMemory المجانية (بلا مفتاح)، أو مترجم المتصفح، أو DeepL API Free، مع نطق النص الأصلي والترجمة والتحكم بالسرعة.",
     sourceLabel: "لغة المصدر",
     targetLabel: "لغة الهدف",
     swapLabel: "تبديل اللغتين",
     placeholder: "اكتب النص المراد ترجمته (حتى 500 حرف)",
-    consentLabel: "أوافق على إرسال هذا النص عبر الخادم إلى خدمة DeepL API",
+    consentMymemory:
+      "أوافق على إرسال هذا النص عبر الخادم إلى خدمة MyMemory العامة (تجنّب إدخال بيانات سرية أو شخصية)",
+    consentDeepl: "أوافق على إرسال هذا النص عبر الخادم إلى خدمة DeepL API",
+    speedLabel: "السرعة",
+    speakSourceBtn: "نطق الأصل",
     translateBtn: "ترجمة",
     translating: "جارٍ الترجمة…",
     resultLabel: "نتيجة الترجمة",
     speakBtn: "نطق الترجمة",
     stopBtn: "إيقاف",
-    unconfiguredTitle: "لا يوجد محرك ترجمة مفعّل بعد",
-    unconfiguredBody:
-      "استخدم إصدار Chrome الذي يدعم Translator API للترجمة المحلية المجانية، أو أضف DEEPL_API_KEY المجاني إلى .env.local وأعد تشغيل الخادم.",
+    copyBtn: "نسخ",
+    copiedBtn: "تم النسخ",
     sameLangError: "يرجى اختيار لغتين مختلفتين.",
     consentError: "يرجى تأكيد الموافقة قبل الإرسال الخارجي.",
     emptyError: "يرجى إدخال نص للترجمة.",
     genericError: "تعذّرت الترجمة. حاول مرة أخرى لاحقاً.",
-    quotaError: "تم تجاوز الحصة الشهرية المجانية لـ DeepL.",
-    speechError: "تعذّر تشغيل صوت الترجمة.",
+    quotaErrorMymemory:
+      "تم بلوغ الحد اليومي المجاني للترجمة. حاول لاحقاً أو أضف DEEPL_API_KEY في .env.local.",
+    quotaErrorDeepl: "تم تجاوز الحصة الشهرية المجانية لـ DeepL.",
+    speechError: "تعذّر تشغيل الصوت.",
+    providerLabel: {
+      mymemory: "MyMemory (واجهة عامة مجانية)",
+      deepl: "DeepL API",
+      browser: "محلي بالمتصفح",
+    },
   },
 } as const;
 
@@ -144,9 +170,8 @@ export function TranslatorCard() {
     () => false,
   );
 
-  const [serverStatus, setServerStatus] = useState<"checking" | "ready" | "unconfigured">(
-    "checking",
-  );
+  const [deeplConfigured, setDeeplConfigured] = useState(false);
+  const [serverChecked, setServerChecked] = useState(false);
   const [browserAvailability, setBrowserAvailability] = useState<AvailabilityState | "checking">(
     "checking",
   );
@@ -163,33 +188,41 @@ export function TranslatorCard() {
     lang: string;
     engine: TranslatorEngine;
   } | null>(null);
-  const [speaking, setSpeaking] = useState(false);
+  const [speechRate, setSpeechRate] = useState<number>(1.0);
+  const [speakingTarget, setSpeakingTarget] = useState<"source" | "result" | null>(null);
+  const [copied, setCopied] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
 
-  const browserPairUsable =
-    browserSupported &&
-    browserAvailability !== "unavailable" &&
-    browserAvailability !== "checking";
+  const browserReady = browserSupported && browserAvailability === "available";
 
-  const activeEngine: TranslatorEngine | null = (() => {
-    if (preferredEngine === "deepl" && serverStatus === "ready") return "deepl";
-    if (preferredEngine === "browser" && browserPairUsable) return "browser";
-    if (browserPairUsable) return "browser";
-    if (serverStatus === "ready") return "deepl";
-    return null;
+  const availableEngines: TranslatorEngine[] = [
+    ...(deeplConfigured ? (["deepl"] as const) : []),
+    "mymemory",
+    ...(browserReady ? (["browser"] as const) : []),
+  ];
+
+  const activeEngine: TranslatorEngine = (() => {
+    if (preferredEngine && availableEngines.includes(preferredEngine)) {
+      return preferredEngine;
+    }
+    if (deeplConfigured) return "deepl";
+    if (browserReady) return "browser";
+    return "mymemory";
   })();
 
   useEffect(() => {
     let active = true;
     fetch("/api/translate", { cache: "no-store" })
       .then((res) => res.json())
-      .then((data: { configured?: boolean }) => {
+      .then((data: { deeplConfigured?: boolean }) => {
         if (!active) return;
-        setServerStatus(data.configured ? "ready" : "unconfigured");
+        setDeeplConfigured(Boolean(data.deeplConfigured));
+        setServerChecked(true);
       })
       .catch(() => {
         if (!active) return;
-        setServerStatus("unconfigured");
+        setDeeplConfigured(false);
+        setServerChecked(true);
       });
     return () => {
       active = false;
@@ -223,6 +256,52 @@ export function TranslatorCard() {
     setDownloadPercent(null);
   };
 
+  const handleSelectEngine = (engine: TranslatorEngine) => {
+    if (engine !== activeEngine) {
+      setPreferredEngine(engine);
+      setConsent(false);
+      setErrorMsg(null);
+    }
+  };
+
+  const handleSpeak = (target: "source" | "result", content: string, langCode: string) => {
+    const trimmed = content.trim();
+    if (!trimmed) {
+      setErrorMsg(t.emptyError);
+      return;
+    }
+    setErrorMsg(null);
+    const langInfo = getLanguageByCode(langCode);
+    setSpeakingTarget(target);
+    speakText({
+      text: trimmed,
+      lang: langInfo.speechTag,
+      rate: speechRate,
+      onStart: () => setSpeakingTarget(target),
+      onEnd: () => setSpeakingTarget(null),
+      onError: () => {
+        setSpeakingTarget(null);
+        setErrorMsg(t.speechError);
+      },
+    });
+  };
+
+  const handleStopSpeech = () => {
+    stopSpeaking();
+    setSpeakingTarget(null);
+  };
+
+  const handleCopy = async () => {
+    if (!result) return;
+    try {
+      await navigator.clipboard.writeText(result.text);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
+    } catch {
+      // Ignore clipboard permission restrictions silently.
+    }
+  };
+
   const handleTranslate = async () => {
     setErrorMsg(null);
     setDownloadPercent(null);
@@ -236,11 +315,7 @@ export function TranslatorCard() {
       setErrorMsg(t.sameLangError);
       return;
     }
-    if (!activeEngine) {
-      setErrorMsg(t.unconfiguredTitle);
-      return;
-    }
-    if (activeEngine === "deepl" && !consent) {
+    if (activeEngine !== "browser" && !consent) {
       setErrorMsg(t.consentError);
       return;
     }
@@ -250,8 +325,7 @@ export function TranslatorCard() {
     abortRef.current = controller;
 
     setLoading(true);
-    stopSpeaking();
-    setSpeaking(false);
+    handleStopSpeech();
 
     try {
       if (activeEngine === "browser") {
@@ -278,6 +352,7 @@ export function TranslatorCard() {
           text: trimmed,
           sourceLang,
           targetLang: destLang,
+          provider: activeEngine,
           consentToExternalSend: true,
         }),
       });
@@ -288,11 +363,17 @@ export function TranslatorCard() {
       };
 
       if (!response.ok || !data.ok || typeof data.translatedText !== "string") {
-        setErrorMsg(data.code === "QUOTA_EXCEEDED" ? t.quotaError : t.genericError);
+        if (data.code === "QUOTA_EXCEEDED") {
+          setErrorMsg(
+            activeEngine === "deepl" ? t.quotaErrorDeepl : t.quotaErrorMymemory,
+          );
+        } else {
+          setErrorMsg(t.genericError);
+        }
         return;
       }
 
-      setResult({ text: data.translatedText, lang: destLang, engine: "deepl" });
+      setResult({ text: data.translatedText, lang: destLang, engine: activeEngine });
     } catch (error) {
       if (error instanceof Error) {
         if (error.message === "BROWSER_TRANSLATOR_ABORTED" || error.name === "AbortError") {
@@ -313,23 +394,6 @@ export function TranslatorCard() {
     }
   };
 
-  const handleSpeakResult = () => {
-    if (!result) return;
-    const langInfo = getLanguageByCode(result.lang);
-    setSpeaking(true);
-    speakText({
-      text: result.text,
-      lang: langInfo.speechTag,
-      rate: 1.0,
-      onStart: () => setSpeaking(true),
-      onEnd: () => setSpeaking(false),
-      onError: () => {
-        setSpeaking(false);
-        setErrorMsg(t.speechError);
-      },
-    });
-  };
-
   const sourceInfo = getLanguageByCode(sourceLang);
   const resultInfo = result ? getLanguageByCode(result.lang) : null;
 
@@ -340,56 +404,41 @@ export function TranslatorCard() {
     >
       <div className="card-base rounded-2xl p-6 sm:p-8">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge
-              variant={
-                activeEngine === "deepl" || (activeEngine === "browser" && browserAvailability === "available")
-                  ? "success"
-                  : activeEngine === "browser"
-                    ? "accent"
-                    : serverStatus === "checking" || (browserSupported && browserAvailability === "checking")
-                      ? "neutral"
-                      : "warning"
-              }
-            >
-              {activeEngine === "browser"
-                ? browserAvailability === "downloadable" || browserAvailability === "downloading"
-                  ? t.badgeBrowserDownload
-                  : t.badgeBrowserReady
-                : activeEngine === "deepl"
-                  ? t.badgeReady
-                  : serverStatus === "checking" || (browserSupported && browserAvailability === "checking")
-                    ? t.badgeChecking
-                    : t.badgeUnconfigured}
-            </Badge>
-          </div>
+          <Badge variant={serverChecked ? "success" : "neutral"}>
+            {!serverChecked
+              ? t.badgeChecking
+              : activeEngine === "deepl"
+                ? t.badgeDeepl
+                : activeEngine === "browser"
+                  ? t.badgeBrowserReady
+                  : t.badgeMymemory}
+          </Badge>
 
-          {browserPairUsable && serverStatus === "ready" ? (
-            <div className="flex items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] p-0.5">
-              <button
-                type="button"
-                onClick={() => setPreferredEngine("browser")}
-                aria-pressed={activeEngine === "browser"}
-                className={`cursor-pointer rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors ${
-                  activeEngine === "browser"
-                    ? "bg-[var(--brand-primary)] text-white"
-                    : "text-[var(--text-secondary)]"
-                }`}
-              >
-                {t.engineBrowser}
-              </button>
-              <button
-                type="button"
-                onClick={() => setPreferredEngine("deepl")}
-                aria-pressed={activeEngine === "deepl"}
-                className={`cursor-pointer rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors ${
-                  activeEngine === "deepl"
-                    ? "bg-[var(--brand-primary)] text-white"
-                    : "text-[var(--text-secondary)]"
-                }`}
-              >
-                {t.engineDeepl}
-              </button>
+          {availableEngines.length > 1 ? (
+            <div className="flex flex-wrap items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] p-0.5">
+              {availableEngines.map((engine) => {
+                const label =
+                  engine === "deepl"
+                    ? t.engineDeepl
+                    : engine === "browser"
+                      ? t.engineBrowser
+                      : t.engineMymemory;
+                return (
+                  <button
+                    key={engine}
+                    type="button"
+                    onClick={() => handleSelectEngine(engine)}
+                    aria-pressed={activeEngine === engine}
+                    className={`cursor-pointer rounded-lg px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                      activeEngine === engine
+                        ? "bg-[var(--brand-primary)] text-white"
+                        : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                    }`}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
             </div>
           ) : null}
         </div>
@@ -398,16 +447,6 @@ export function TranslatorCard() {
           {t.title}
         </h2>
         <p className="mt-1.5 text-sm text-[var(--text-secondary)]">{t.subtitle}</p>
-
-        {!activeEngine && serverStatus !== "checking" ? (
-          <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-[var(--status-warning-fg)]/30 bg-[var(--status-warning-bg)] p-3.5 text-xs leading-relaxed text-[var(--status-warning-fg)]">
-            <AlertIcon className="mt-0.5 h-4 w-4 shrink-0" />
-            <div>
-              <p className="font-semibold">{t.unconfiguredTitle}</p>
-              <p className="mt-0.5 text-[var(--text-secondary)]">{t.unconfiguredBody}</p>
-            </div>
-          </div>
-        ) : null}
 
         <div className="mt-5 grid gap-3 sm:grid-cols-[1fr_auto_1fr] sm:items-end">
           <div>
@@ -473,20 +512,23 @@ export function TranslatorCard() {
             placeholder={t.placeholder}
             className="w-full resize-y rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] p-3.5 text-sm text-[var(--text-primary)] placeholder:text-[var(--text-tertiary)] focus:border-[var(--border-strong)]"
           />
+
           <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
-            {activeEngine === "deepl" ? (
-              <label className="flex cursor-pointer items-center gap-2 text-xs text-[var(--text-secondary)]">
+            {activeEngine !== "browser" ? (
+              <label className="flex cursor-pointer items-start gap-2 text-xs leading-relaxed text-[var(--text-secondary)]">
                 <input
                   type="checkbox"
                   checked={consent}
                   onChange={(event) => setConsent(event.target.checked)}
-                  className="h-4 w-4 accent-[var(--brand-primary)]"
+                  className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--brand-primary)]"
                 />
-                <span>{t.consentLabel}</span>
+                <span>
+                  {activeEngine === "deepl" ? t.consentDeepl : t.consentMymemory}
+                </span>
               </label>
             ) : (
               <span className="text-xs text-[var(--text-tertiary)]">
-                {activeEngine === "browser" ? t.browserLocalNote : ""}
+                {t.browserLocalNote}
               </span>
             )}
             <span className="font-mono text-[11px] text-[var(--text-tertiary)]">
@@ -495,29 +537,78 @@ export function TranslatorCard() {
           </div>
         </div>
 
-        <div className="mt-4 flex flex-wrap items-center gap-3">
-          <button
-            type="button"
-            onClick={handleTranslate}
-            disabled={loading || !activeEngine}
-            className="brand-gradient-bg cursor-pointer rounded-xl px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-opacity hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {loading ? t.translating : t.translateBtn}
-          </button>
-          {loading ? (
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2.5">
             <button
               type="button"
-              onClick={handleCancel}
-              className="cursor-pointer rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] px-4 py-2.5 text-xs font-semibold text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+              onClick={handleTranslate}
+              disabled={loading}
+              className="brand-gradient-bg cursor-pointer rounded-xl px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-opacity hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {t.cancelBtn}
+              {loading ? t.translating : t.translateBtn}
             </button>
-          ) : null}
-          {downloadPercent !== null && downloadPercent < 100 ? (
-            <span className="text-xs text-[var(--brand-accent)]">
-              {t.downloadingModel} {downloadPercent}%
+
+            {speakingTarget === "source" ? (
+              <button
+                type="button"
+                onClick={handleStopSpeech}
+                className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[var(--status-danger-fg)]/40 bg-[var(--status-danger-bg)] px-4 py-2.5 text-xs font-semibold text-[var(--status-danger-fg)]"
+              >
+                <StopIcon className="h-3.5 w-3.5" />
+                {t.stopBtn}
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => handleSpeak("source", text, sourceLang)}
+                className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] px-4 py-2.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--border-strong)]"
+              >
+                <VolumeIcon className="h-3.5 w-3.5 text-[var(--brand-accent)]" />
+                {t.speakSourceBtn}
+              </button>
+            )}
+
+            {loading ? (
+              <button
+                type="button"
+                onClick={handleCancel}
+                className="cursor-pointer rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] px-4 py-2.5 text-xs font-semibold text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-[var(--text-primary)]"
+              >
+                {t.cancelBtn}
+              </button>
+            ) : null}
+
+            {downloadPercent !== null && downloadPercent < 100 ? (
+              <span className="text-xs text-[var(--brand-accent)]">
+                {t.downloadingModel} {downloadPercent}%
+              </span>
+            ) : null}
+          </div>
+
+          <div
+            role="group"
+            aria-label={t.speedLabel}
+            className="flex items-center gap-1 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] p-0.5 text-[11px]"
+          >
+            <span className="px-2 font-medium text-[var(--text-tertiary)]">
+              {t.speedLabel}
             </span>
-          ) : null}
+            {SPEED_OPTIONS.map((rate) => (
+              <button
+                key={rate}
+                type="button"
+                onClick={() => setSpeechRate(rate)}
+                aria-pressed={speechRate === rate}
+                className={`cursor-pointer rounded-lg px-2 py-1 font-mono font-semibold transition-colors ${
+                  speechRate === rate
+                    ? "bg-[var(--brand-primary-soft)] text-[var(--brand-primary)]"
+                    : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                }`}
+              >
+                {rate}x
+              </button>
+            ))}
+          </div>
         </div>
 
         {errorMsg ? (
@@ -532,9 +623,12 @@ export function TranslatorCard() {
 
         {result && resultInfo ? (
           <div className="mt-5 rounded-2xl border border-[var(--border-strong)] bg-[var(--bg-canvas-alt)] p-4 sm:p-5">
-            <p className="text-xs font-medium text-[var(--text-tertiary)]">
-              {t.resultLabel} · {resultInfo.name[uiLocale]}
-            </p>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs font-medium text-[var(--text-tertiary)]">
+                {t.resultLabel} · {resultInfo.name[uiLocale]}
+              </p>
+              <Badge variant="neutral">{t.providerLabel[result.engine]}</Badge>
+            </div>
             <p
               dir={resultInfo.direction}
               lang={resultInfo.code}
@@ -542,14 +636,11 @@ export function TranslatorCard() {
             >
               {result.text}
             </p>
-            <div className="mt-4">
-              {speaking ? (
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              {speakingTarget === "result" ? (
                 <button
                   type="button"
-                  onClick={() => {
-                    stopSpeaking();
-                    setSpeaking(false);
-                  }}
+                  onClick={handleStopSpeech}
                   className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[var(--status-danger-fg)]/40 bg-[var(--status-danger-bg)] px-4 py-2 text-xs font-semibold text-[var(--status-danger-fg)]"
                 >
                   <StopIcon className="h-3.5 w-3.5" />
@@ -558,13 +649,21 @@ export function TranslatorCard() {
               ) : (
                 <button
                   type="button"
-                  onClick={handleSpeakResult}
-                  className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--border-strong)]"
+                  onClick={() => handleSpeak("result", result.text, result.lang)}
+                  className="brand-gradient-bg inline-flex cursor-pointer items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold text-white shadow-sm hover:opacity-95"
                 >
-                  <VolumeIcon className="h-3.5 w-3.5 text-[var(--brand-accent)]" />
+                  <VolumeIcon className="h-3.5 w-3.5" />
                   {t.speakBtn}
                 </button>
               )}
+
+              <button
+                type="button"
+                onClick={handleCopy}
+                className="cursor-pointer rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface-elevated)] px-4 py-2 text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--border-strong)]"
+              >
+                {copied ? t.copiedBtn : t.copyBtn}
+              </button>
             </div>
           </div>
         ) : null}

@@ -27,6 +27,17 @@ const DEEPL_TARGET_MAP: Record<string, string> = {
   de: "DE",
 };
 
+const MYMEMORY_LANG_MAP: Record<string, string> = {
+  en: "en",
+  ja: "ja",
+  ar: "ar",
+  es: "es",
+  ko: "ko",
+  fr: "fr",
+  zh: "zh-CN",
+  de: "de",
+};
+
 function resolveDeepLEndpoint(apiKey: string): string {
   const configured = process.env.DEEPL_API_URL?.trim();
   if (configured) {
@@ -62,12 +73,88 @@ function isSameOriginRequest(request: NextRequest): boolean {
 }
 
 export async function GET() {
-  const configured = Boolean(process.env.DEEPL_API_KEY?.trim());
+  const deeplConfigured = Boolean(process.env.DEEPL_API_KEY?.trim());
   return NextResponse.json(
     {
-      configured,
-      provider: configured ? "deepl" : "none",
+      configured: true,
+      deeplConfigured,
+      mymemoryAvailable: true,
+      provider: deeplConfigured ? "deepl" : "mymemory",
       maxLength: MAX_TEXT_LENGTH,
+    },
+    { headers: { "Cache-Control": "no-store" } },
+  );
+}
+
+async function translateWithMyMemory(
+  text: string,
+  sourceCode: string,
+  targetCode: string,
+): Promise<NextResponse> {
+  const src = MYMEMORY_LANG_MAP[sourceCode];
+  const dst = MYMEMORY_LANG_MAP[targetCode];
+  if (!src || !dst) {
+    return NextResponse.json(
+      { ok: false, code: "UNSUPPORTED_LANGUAGE", message: "Unsupported language pair." },
+      { status: 400 },
+    );
+  }
+
+  const endpoint = new URL("https://api.mymemory.translated.net/get");
+  endpoint.searchParams.set("q", text);
+  endpoint.searchParams.set("langpair", `${src}|${dst}`);
+
+  const upstream = await fetch(endpoint.toString(), {
+    method: "GET",
+    signal: AbortSignal.timeout(10_000),
+    cache: "no-store",
+  });
+
+  if (!upstream.ok) {
+    const code = upstream.status === 429 ? "QUOTA_EXCEEDED" : "UPSTREAM_ERROR";
+    return NextResponse.json(
+      {
+        ok: false,
+        code,
+        message:
+          code === "QUOTA_EXCEEDED"
+            ? "Free daily translation limit reached."
+            : "Translation service is temporarily unavailable.",
+      },
+      { status: code === "QUOTA_EXCEEDED" ? 429 : 502 },
+    );
+  }
+
+  const data = (await upstream.json()) as {
+    responseStatus?: number;
+    quotaFinished?: boolean;
+    responseData?: { translatedText?: string };
+  };
+
+  if (data.quotaFinished || data.responseStatus === 429) {
+    return NextResponse.json(
+      {
+        ok: false,
+        code: "QUOTA_EXCEEDED",
+        message: "Free daily translation limit reached.",
+      },
+      { status: 429 },
+    );
+  }
+
+  const translatedText = data.responseData?.translatedText;
+  if (typeof translatedText !== "string" || !translatedText.trim()) {
+    return NextResponse.json(
+      { ok: false, code: "UPSTREAM_ERROR", message: "Unexpected response from translator." },
+      { status: 502 },
+    );
+  }
+
+  return NextResponse.json(
+    {
+      ok: true,
+      provider: "mymemory",
+      translatedText: translatedText.trim(),
     },
     { headers: { "Cache-Control": "no-store" } },
   );
@@ -93,18 +180,6 @@ export async function POST(request: NextRequest) {
         status: 429,
         headers: { "Retry-After": String(Math.ceil(rate.resetAfterMs / 1000)) },
       },
-    );
-  }
-
-  const apiKey = process.env.DEEPL_API_KEY?.trim();
-  if (!apiKey) {
-    return NextResponse.json(
-      {
-        ok: false,
-        code: "NOT_CONFIGURED",
-        message: "Server-side translation API key is not configured.",
-      },
-      { status: 503 },
     );
   }
 
@@ -162,16 +237,39 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const sourceLang = DEEPL_SOURCE_MAP[sourceCode];
-  const targetLang = DEEPL_TARGET_MAP[targetCode];
-  if (!sourceLang || !targetLang) {
-    return NextResponse.json(
-      { ok: false, code: "UNSUPPORTED_LANGUAGE", message: "Unsupported language pair." },
-      { status: 400 },
-    );
-  }
+  const requestedProvider =
+    payload.provider === "deepl" || payload.provider === "mymemory"
+      ? payload.provider
+      : process.env.DEEPL_API_KEY?.trim()
+        ? "deepl"
+        : "mymemory";
 
   try {
+    if (requestedProvider === "mymemory") {
+      return await translateWithMyMemory(text, sourceCode, targetCode);
+    }
+
+    const apiKey = process.env.DEEPL_API_KEY?.trim();
+    if (!apiKey) {
+      return NextResponse.json(
+        {
+          ok: false,
+          code: "NOT_CONFIGURED",
+          message: "DeepL API key is not configured on the server.",
+        },
+        { status: 503 },
+      );
+    }
+
+    const sourceLang = DEEPL_SOURCE_MAP[sourceCode];
+    const targetLang = DEEPL_TARGET_MAP[targetCode];
+    if (!sourceLang || !targetLang) {
+      return NextResponse.json(
+        { ok: false, code: "UNSUPPORTED_LANGUAGE", message: "Unsupported language pair." },
+        { status: 400 },
+      );
+    }
+
     const endpoint = resolveDeepLEndpoint(apiKey);
     const upstream = await fetch(endpoint, {
       method: "POST",
